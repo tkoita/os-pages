@@ -1,0 +1,6 @@
+--target=riscv32-unknown-elf
+-std=c11
+-Wall
+-Wextra
+-ffreestanding
+-nostdlib

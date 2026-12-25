@@ -1,0 +1,10 @@
+オペレーティングシステム ／ 第2回「printf を自分で作る」 学生配布セット
+
+  第2回_学生用資料_オペレーティングシステム.html   演習資料（ブラウザで開く）
+  printf.c          今日書き足すファイル（目印 ★ A・★ B・★ C）
+  kernel.c          printf を使ってみるカーネル
+  check.sh          自己採点（check_kernel.c を使う．どちらも書き換えない）
+  lib.c, lib.h      1文字と文字列を出す関数
+  boot.S, kernel.ld, run.sh   第1回と同じ役割
+
+授業では，この zip ではなく Codespace の os02 フォルダを使います（中身は同じです）．

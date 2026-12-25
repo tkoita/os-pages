@@ -1,0 +1,607 @@
+<!DOCTYPE html><html lang="ja"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0"><title>第2回 演習資料 — オペレーティングシステム</title><style>
+
+:root{--paper:#ffffff;--ink:#0f172a;--soft:#334155;--line:#a7b1be;--codebg:#e8edf3;}
+*{box-sizing:border-box;}html,body{margin:0;padding:0;}
+html{scroll-behavior:smooth;}
+body{background:#dce2e9;color:var(--ink);font-family:"Hiragino Kaku Gothic ProN","Yu Gothic",YuGothic,"Meiryo",sans-serif;line-height:1.7;-webkit-font-smoothing:antialiased;padding:0 16px 80px;}
+/* ---- Web閲覧向け：固定ナビゲーション ---- */
+.topnav{position:sticky;top:0;z-index:60;margin:0 -16px 24px;padding:0 16px;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-bottom:1px solid #c2cbd6;}
+.topnav .inner{max-width:880px;margin:0 auto;display:flex;align-items:center;gap:14px;height:54px;}
+.topnav .brand{font-size:12.5px;font-weight:800;color:#1f2933;white-space:nowrap;letter-spacing:.02em;}
+.topnav .brand span{display:block;font-size:10.5px;font-weight:700;color:#7b8794;letter-spacing:.06em;}
+.topnav .links{display:flex;gap:3px;overflow-x:auto;flex:1;scrollbar-width:none;-ms-overflow-style:none;}
+.topnav .links::-webkit-scrollbar{display:none;}
+.topnav .links a{font-size:12px;font-weight:700;color:#52606d;text-decoration:none;padding:6px 11px;border-radius:6px;white-space:nowrap;transition:background .12s,color .12s;}
+.topnav .links a:hover{background:#dde2e8;color:#1f2933;}
+.topnav .links a.on{background:#1f2933;color:#fff;}
+.topnav .go{flex:0 0 auto;font-size:11.5px;font-weight:800;color:#fff;background:#4338ca;border-radius:6px;padding:7px 13px;text-decoration:none;white-space:nowrap;}
+.topnav .go:hover{background:#312e81;}
+.sheet,.topnotice{scroll-margin-top:70px;}
+/* ---- リンク ---- */
+a.ulink{text-decoration:none;border-bottom:1px solid rgba(11,108,181,.35);}
+a.ulink code{color:#0b6cb5;cursor:pointer;}
+a.ulink:hover code{background:#eef6fc;border-color:#7fb1e0;}
+/* ---- コードのコピーボタン ---- */
+.codewrap{position:relative;}
+.copybtn{position:absolute;top:9px;right:9px;font-size:11px;font-weight:700;color:#52606d;background:#fff;border:1px solid var(--line);border-radius:5px;padding:4px 11px;cursor:pointer;font-family:inherit;line-height:1.6;}
+.copybtn:hover{background:#eef1f4;color:#1f2933;}
+.copybtn.done{background:#eafaf0;border-color:#7ccc95;color:#1f6631;}
+/* ---- チェックリストを操作可能に ---- */
+.checklist li{cursor:pointer;-webkit-user-select:none;user-select:none;border-radius:5px;transition:opacity .15s,background .12s;}
+.checklist li:hover{background:#f7f9fb;}
+.checklist li.done{opacity:.45;}
+.checklist li.done::before{background:var(--accent);border-color:var(--accent);}
+.checklist li.done::after{content:"\2713";position:absolute;left:3px;top:1px;color:#fff;font-size:12px;font-weight:900;line-height:1.45;}
+.ckprog{float:right;font-size:11px;font-weight:800;color:var(--soft);letter-spacing:.04em;}
+.ckhint{font-size:11px;color:#8a97a3;font-weight:600;margin:0 0 9px;}
+.sheet{max-width:880px;margin:0 auto 26px;background:var(--paper);border:1px solid var(--line);border-top:6px solid var(--accent,#334155);border-radius:6px;box-shadow:0 8px 30px rgba(20,30,45,.10);padding:44px 48px 52px;}
+.sheet.k1{--accent:#15803d;--accent-deep:#14532d;--accentbg:#dcf5e3;--accentbd:#7ccc95;}
+.sheet.k2{--accent:#0b5cad;--accent-deep:#083c75;--accentbg:#dbeafb;--accentbd:#86b6e8;}
+.sheet.k3{--accent:#b45309;--accent-deep:#7c2d12;--accentbg:#ffebd2;--accentbd:#f2ae63;}
+.sheet.k4{--accent:#6d28d9;--accent-deep:#4c1d95;--accentbg:#ebe2fd;--accentbd:#b69cf1;}
+.sheet.k5{--accent:#4338ca;--accent-deep:#312e81;--accentbg:#e1e4fd;--accentbd:#9ba3ef;}
+.sheet.k6{--accent:#be185d;--accent-deep:#831843;--accentbg:#fcdeec;--accentbd:#ec90bb;}
+.sheet.i1{--accent:#0f766e;--accent-deep:#134e4a;--accentbg:#d6f3ee;--accentbd:#74c8bc;}
+.sheet.i2{--accent:#334155;--accent-deep:#1e293b;--accentbg:#e2e8f0;--accentbd:#a9b6c6;}
+.figure{margin-top:14px;padding:16px 18px 10px;background:#fff;border:1px solid var(--line);border-radius:8px;overflow-x:auto;}
+.figure .cap{font-size:11.5px;color:var(--soft);margin:6px 0 0;text-align:left;line-height:1.7;}
+.figure svg{display:block;min-width:620px;}
+.eyebrow{display:inline-flex;align-items:center;gap:10px;font-size:13px;font-weight:700;letter-spacing:.16em;color:var(--accent);text-transform:uppercase;}
+.eyebrow .no{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:15px;}
+.badge{font-size:11px;letter-spacing:.08em;font-weight:800;color:#fff;background:var(--accent);padding:2px 9px;border-radius:20px;}
+.badge.alt{background:#334155;}
+h1{font-size:28px;font-weight:800;margin:6px 0 0;line-height:1.25;}
+.lead{margin:13px 0 0;color:var(--soft);font-size:14px;}
+.lead b{color:var(--ink);font-weight:700;} code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;}
+.meta{margin-top:16px;display:flex;gap:22px;flex-wrap:wrap;border-top:1px solid var(--line);border-bottom:1px solid var(--line);padding:11px 0;font-size:12.5px;color:var(--soft);}
+.meta b{color:var(--ink);font-weight:700;}
+.grid2{display:flex;gap:14px;margin-top:18px;flex-wrap:wrap;}
+.card{flex:1;min-width:240px;padding:14px 16px;border-radius:8px;border:1px solid var(--accentbd);background:var(--accentbg);}
+.card h3{margin:0 0 7px;font-size:13px;font-weight:800;color:var(--accent-deep);letter-spacing:.03em;}
+.card ul{margin:0;padding-left:18px;font-size:12.8px;color:#444;} .card li{margin:3px 0;}
+.card code{background:#fff;border:1px solid var(--accentbd);border-radius:4px;padding:0 4px;font-size:12px;}
+.verify{margin-top:14px;padding:13px 16px;background:#d9ebfb;border:1px solid #7fb1e0;border-left:6px solid #1565c0;border-radius:8px;font-size:12.8px;color:#0a3459;line-height:1.7;}
+.verify b{font-weight:800;} .verify code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;background:#fff;border:1px solid #7fb1e0;border-radius:4px;padding:0 4px;}
+.warn{margin-top:12px;padding:11px 15px;background:#fde0e0;border:1px solid #e38b8b;border-left:6px solid #c62828;border-radius:8px;font-size:12.6px;color:#6f1010;line-height:1.65;} .warn b{font-weight:800;}
+.warn code{background:#fff;border:1px solid #e38b8b;border-radius:4px;padding:0 4px;}
+.timerule{margin-top:14px;padding:13px 16px;background:#fde0e0;border:1px solid #e38b8b;border-left:6px solid #c62828;border-radius:8px;font-size:13.3px;color:#6f1010;line-height:1.7;} .timerule b{font-weight:800;} .timerule .big{display:inline-block;font-size:15px;font-weight:800;margin-right:6px;}
+.timerule code{background:#fff;border:1px solid #e38b8b;border-radius:4px;padding:0 4px;}
+.notimerule{margin-top:14px;padding:13px 16px;background:#dcf5e3;border:1px solid #7ccc95;border-left:6px solid #15803d;border-radius:8px;font-size:13.3px;color:#14532d;line-height:1.7;} .notimerule b{font-weight:800;} .notimerule .big{display:inline-block;font-size:15px;font-weight:800;margin-right:6px;}
+.notimerule code{background:#fff;border:1px solid #7ccc95;border-radius:4px;padding:0 4px;}
+.plabel{font-size:11px;font-weight:700;letter-spacing:.12em;color:var(--soft);text-transform:uppercase;margin:26px 0 9px;}
+pre.code{margin:0;background:var(--codebg);border:1px solid var(--line);border-left:6px solid var(--accent);border-radius:5px;padding:18px 20px;overflow-x:auto;font-family:"SFMono-Regular",Consolas,Menlo,"Yu Gothic",monospace;font-size:13px;line-height:1.9;color:#27313b;white-space:pre;}
+.cmt{color:#55606d;} .kw{color:#0b6cb5;font-weight:600;} .str{color:#1f7a3d;}
+.idnote{margin:14px 0 0;padding:11px 15px;background:#fff0bf;border:1px solid #e2b52e;border-left:6px solid #c99000;border-radius:8px;font-size:13px;color:#4f3a00;line-height:1.6;}
+.idnote b{font-weight:800;} .idnote code{font-family:"SFMono-Regular",Consolas,Menlo,monospace;background:#fff;border:1px solid #e2b52e;border-radius:4px;padding:0 4px;}
+.dayof{margin-top:14px;padding:13px 16px;background:#2a2f38;border-radius:8px;color:#f4f6f9;font-size:12.8px;line-height:1.8;}
+.dayof b{color:#ffd479;font-weight:800;}
+.dayof code{background:#3a4049;border-radius:4px;padding:0 5px;color:#e6edf3;}
+.ainote{margin-top:14px;padding:13px 16px;background:#d6f3ee;border:1px solid #74c8bc;border-left:6px solid #0f766e;border-radius:8px;font-size:12.8px;color:#134e4a;line-height:1.75;}
+.ainote b{font-weight:800;} .ainote code{background:#fff;border:1px solid #74c8bc;border-radius:4px;padding:0 4px;}
+.design{margin-top:14px;padding:13px 16px;background:#e9edf2;border:1px solid #b3bdca;border-left:6px solid #4f5d6e;border-radius:8px;font-size:12.6px;color:#1f2933;line-height:1.75;}
+.design b{color:var(--ink);}
+.design code{background:#fff;border:1px solid var(--line);border-radius:4px;padding:0 4px;}
+.topnotice{max-width:880px;margin:0 auto 26px;background:#fff0bf;border:2px solid #c99000;border-top:6px solid #c99000;border-radius:8px;padding:22px 26px;box-shadow:0 8px 30px rgba(20,30,45,.10);}
+.topnotice h2{margin:0 0 10px;font-size:16px;font-weight:800;color:#8a6200;display:flex;align-items:center;gap:8px;}
+.topnotice h2::before{content:"";width:6px;height:20px;background:#c99000;border-radius:2px;}
+.topnotice p{margin:0 0 8px;font-size:13.3px;line-height:1.85;color:#4a3c00;}
+.topnotice ul{margin:6px 0 8px;padding-left:20px;font-size:13.3px;line-height:1.85;color:#4a3c00;}
+.topnotice li{margin:4px 0;}
+.topnotice b{color:#5c4700;}
+.topnotice code{background:#fff;border:1px solid #e2b52e;border-radius:4px;padding:0 4px;}
+.topnotice .axis{margin-top:10px;padding:11px 15px;background:#fff;border:1px solid #c99000;border-radius:6px;font-size:13px;color:#4a3c00;}
+h2{font-size:16px;font-weight:800;margin:30px 0 6px;display:flex;align-items:center;gap:10px;}
+h2::before{content:"";width:6px;height:20px;background:var(--accent);border-radius:2px;}
+.note{font-size:12.8px;color:var(--soft);margin:0 0 14px;}
+table.levels{border-collapse:collapse;width:100%;margin:4px 0 6px;font-size:13px;}
+table.levels th,table.levels td{border:1px solid var(--line);padding:8px 12px;text-align:left;vertical-align:top;}
+table.levels thead th{background:var(--accent);color:#fff;font-weight:800;border-color:var(--accent);}
+table.levels tbody tr:nth-child(even){background:#eef2f6;}
+table.levels code{background:#e8edf3;border:1px solid #b8c2ce;border-radius:4px;padding:0 4px;font-size:11.6px;word-break:break-all;}
+table.levels b{font-weight:700;}
+.level{margin-bottom:12px;border:1px solid var(--accentbd);border-radius:8px;overflow:hidden;background:#fff;}
+.lvhead{display:flex;align-items:center;gap:10px;padding:8px 13px;background:var(--accentbg);border-bottom:1px solid var(--accentbd);}
+.chip{font-size:11px;font-weight:800;color:#fff;padding:2px 10px;border-radius:20px;}
+.c-beg{background:#15803d;}.c-mid{background:#1971c2;}.c-adv{background:#9a3412;}.c-exp{background:#6741d9;}
+.lvhead .t{font-size:13px;font-weight:700;} .level ul,.level ol{margin:9px 15px 13px;padding-left:20px;font-size:12.8px;line-height:1.7;color:#3a4654;} .level li{margin:4px 0;}
+.level code{background:#e8edf3;border:1px solid #b8c2ce;border-radius:4px;padding:0 4px;font-size:12px;word-break:break-all;} .level b{font-weight:700;color:var(--ink);}
+.level p{margin:9px 15px 11px;font-size:12.8px;line-height:1.7;color:#3a4654;}
+.cmdlist{margin:10px 0 15px;}
+.cmdlist .cmd{border:1px solid #b8c2ce;border-left:3px solid var(--accent);border-radius:6px;background:#eef2f6;padding:12px 15px;margin:10px 0;}
+.cmdlist .cmdhead{display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+.cmdlist .cmdname{font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:13.5px;font-weight:800;color:var(--accent-deep);background:#fff;border:1px solid var(--accentbd);border-radius:4px;padding:2px 9px;}
+.cmdlist .cmdtag{font-size:10.5px;font-weight:800;color:#fff;background:var(--accent);border-radius:20px;padding:2px 9px;letter-spacing:.04em;}
+.cmdlist .cmdtag.red{background:#c0392b;}
+.cmdlist p{margin:9px 0 0;font-size:12.6px;line-height:1.8;color:#3a4654;}
+.cmdlist p .lbl{display:inline-block;font-size:10.5px;font-weight:800;color:var(--accent-deep);background:var(--accentbg);border:1px solid var(--accentbd);border-radius:3px;padding:0 6px;margin-right:7px;vertical-align:1px;}
+.cmdlist code{background:#fff;border:1px solid #b8c2ce;border-radius:4px;padding:0 4px;font-size:12px;}
+.cmdlist .ex{margin-top:9px;padding:9px 12px;background:#fff;border:1px dashed #b8c2ce;border-radius:5px;font-size:12px;line-height:1.8;color:#52606d;}
+.cmdlist .ex .q{display:block;font-family:"SFMono-Regular",Consolas,Menlo,"Hiragino Kaku Gothic ProN",monospace;color:#27313b;margin:3px 0;}
+.cmdlist .ex b{color:var(--accent-deep);}
+.lbl{display:inline-block;font-size:10.5px;font-weight:800;color:var(--accent-deep);background:var(--accentbg);border:1px solid var(--accentbd);border-radius:3px;padding:0 6px;margin-right:7px;vertical-align:1px;}
+.stats{display:flex;gap:12px;margin-top:14px;flex-wrap:wrap;}
+.stat{flex:1;min-width:148px;background:#fff;border:1px solid var(--accentbd);border-radius:8px;padding:14px 14px 12px;text-align:center;}
+.stat .n{font-size:31px;font-weight:800;color:var(--accent);line-height:1.05;letter-spacing:-.02em;}
+.stat .n small{font-size:16px;font-weight:800;}
+.stat .l{font-size:11.5px;color:#3a4654;margin-top:8px;line-height:1.6;}
+.record{margin-top:30px;display:flex;gap:22px;align-items:center;background:var(--accentbg);border:1px solid var(--accentbd);border-left:6px solid var(--accent);border-radius:8px;padding:20px 22px;}
+.record .txt{flex:1;min-width:0;} .record .rh{font-size:15px;font-weight:800;margin:0 0 7px;display:flex;align-items:center;gap:9px;color:var(--accent-deep);}
+.record .rh .ic{width:25px;height:25px;border-radius:6px;background:var(--accent);color:#fff;display:flex;align-items:center;justify-content:center;font-size:14px;}
+.record p{margin:0 0 8px;font-size:13px;line-height:1.65;color:#444;}
+.record .vals{display:flex;gap:10px;flex-wrap:wrap;margin:9px 0 11px;}
+.record .vals span{background:#fff;border:1px solid var(--accentbd);border-radius:5px;padding:5px 12px;font-size:12.3px;font-weight:700;color:var(--accent-deep);}
+.foot{margin-top:30px;padding-top:14px;border-top:1px dashed var(--line);font-size:12px;color:var(--soft);}
+ol.steps{margin:12px 0 0;padding-left:22px;font-size:13.3px;line-height:1.85;}
+ol.steps li{margin:7px 0;} ol.steps code{background:#e8edf3;border:1px solid #b8c2ce;border-radius:4px;padding:0 5px;font-size:12.3px;word-break:break-all;}
+ol.steps b{font-weight:700;}
+ul.bullets{margin:12px 0 0;padding-left:22px;font-size:13.3px;line-height:1.85;}
+ul.bullets li{margin:6px 0;}
+ul.bullets code{background:#e8edf3;border:1px solid #b8c2ce;border-radius:4px;padding:0 5px;font-size:12.3px;word-break:break-all;}
+.checklist{margin-top:16px;padding:16px 18px;background:#fff;border:1px solid var(--accentbd);border-left:6px solid var(--accent);border-radius:8px;}
+.checklist h4{margin:0 0 10px;font-size:12px;font-weight:800;letter-spacing:.1em;color:var(--accent-deep);text-transform:uppercase;}
+.checklist ul{margin:0;padding:0;list-style:none;font-size:13px;}
+.checklist li{margin:8px 0;padding-left:29px;position:relative;line-height:1.7;color:#3a4654;}
+.checklist li::before{content:"";position:absolute;left:0;top:3px;width:16px;height:16px;border:2px solid var(--accent);border-radius:3px;background:#fff;}
+.checklist li b{color:var(--ink);font-weight:700;}
+.checklist code{background:#e8edf3;border:1px solid #b8c2ce;border-radius:4px;padding:0 4px;font-size:12px;}
+.checklist .fill{display:inline-block;min-width:80px;border-bottom:1.5px dashed var(--accent);}
+.flowbox{margin-top:12px;display:flex;flex-direction:column;gap:0;}
+.frow{display:flex;align-items:center;gap:12px;background:#fff;border:1px solid #e0a800;border-radius:6px;padding:10px 14px;}
+.frow .fno{flex:0 0 auto;font-family:"SFMono-Regular",Consolas,Menlo,monospace;font-size:11px;font-weight:800;letter-spacing:.1em;color:#8a6200;background:#fff7e0;border:1px solid #e2b52e;border-radius:20px;padding:2px 11px;}
+.frow .ftxt{flex:1;font-size:13px;color:#4a3c00;}
+.frow .ftime{flex:0 0 auto;font-size:11.5px;color:#8a6200;font-weight:700;}
+.farrow{text-align:center;color:#c39a00;font-size:14px;line-height:1;padding:3px 0;}
+.roomnote{margin-top:12px;padding:13px 16px;background:#dcf5e3;border:2px solid #15803d;border-radius:8px;font-size:13.2px;color:#14532d;line-height:1.8;}
+.roomnote b{font-weight:800;}
+.roomnote .rt{display:block;font-size:14px;font-weight:800;margin-bottom:7px;}
+.roomnote code{background:#fff;border:1px solid #7ccc95;border-radius:4px;padding:0 4px;}
+@media print{html{scroll-behavior:auto;}body{background:#fff;padding:0;}.topnav,.copybtn,.ckprog,.ckhint{display:none!important;}a.ulink{border-bottom:none;}.sheet{box-shadow:none;border:none;border-radius:0;max-width:none;padding:24px 28px;margin:0;}.topnotice{box-shadow:none;max-width:none;margin:0 0 14px;}.sheet.i2,.sheet.k1,.sheet.k2,.sheet.k3,.sheet.k4,.sheet.k5,.sheet.k6{page-break-before:always;}.level,pre.code,.record,.card,.verify,.checklist,.ainote,.warn,.dayof,.idnote,.figure,table.levels{break-inside:avoid;}}
+@media (max-width:640px){.topnav .inner{height:50px;gap:9px;}.topnav .brand span{display:none;}.topnav .go{padding:6px 10px;font-size:11px;}.sheet{padding:30px 22px 40px;}h1{font-size:23px;}pre.code{font-size:12px;padding:15px;}.record{flex-direction:column;align-items:flex-start;}.frow{flex-wrap:wrap;gap:7px;}}
+pre.fig{margin:14px 0 0;background:#fff;border:1px solid var(--line);border-left:6px solid var(--soft);border-radius:6px;padding:16px 18px;overflow-x:auto;font-family:"SFMono-Regular",Consolas,Menlo,"Yu Gothic",monospace;font-size:12.5px;line-height:1.75;color:#27313b;white-space:pre;}pre.fig{font-size:11px;padding:12px;}pre.fig{break-inside:avoid;}code{white-space:pre-wrap;}td code{overflow-wrap:anywhere;}.figure.shot img{display:block;max-width:100%;height:auto;margin:0 auto;border:1px solid var(--line);border-radius:6px;}.cap.ipsj{text-align:center;font-size:13.5px;color:var(--ink);margin-top:10px;}.cap.ipsj b{margin-right:.8em;}.plabel.sub{text-transform:none;letter-spacing:.02em;font-size:13px;color:var(--ink);margin:22px 0 8px;}.vbox{margin:18px 0;padding:12px 16px 6px;border:1px solid;border-left-width:6px;border-radius:8px;}.vbox .vhead{font-size:15.5px;font-weight:800;margin:0 0 8px;line-height:1.5;}.vbox .note{margin:8px 0 6px;}.vbox pre.code{margin:6px 0 12px;}.vbox.red{background:#FCF1EC;border-color:#EDBCA9;border-left-color:#BE3E1B;}.vbox.red .vhead{color:#8C2D12;}.vbox.teal{background:#EEF9F7;border-color:#A8DCD4;border-left-color:#0F6B60;}.vbox.teal .vhead{color:#0A4A42;}.vbox.blue{background:#EEF5FC;border-color:#B6D6EF;border-left-color:#1668B5;}.vbox.blue .vhead{color:#0E4A82;}.vbox.amber{background:#FEF7E6;border-color:#EFD193;border-left-color:#E8A317;}.vbox.amber .vhead{color:#8A6200;}@media print{.vbox{break-inside:avoid;}}pre[data-file]::before{content:attr(data-file);display:block;margin:-18px -20px 12px;padding:5px 12px;background:#e4e7eb;border-bottom:1px solid var(--line);color:#323f4b;font-size:12.5px;font-weight:800;font-family:inherit;letter-spacing:.02em;}pre.fig[data-file]::before{margin:-16px -18px 10px;}pre[data-kind=term]::before{background:#323f4b;color:#fff;border-bottom-color:#323f4b;}@media print{pre[data-file]::before{margin:-15px -15px 10px;}}
+/* PART の小さいゴール（> **このパートのゴール** …）と、PART の見出しの時間の札（第5回〜） */
+.goal{margin:14px 0 18px;padding:12px 16px;border:2px solid #1668B5;border-radius:10px;background:#eef5fc;font-size:14.5px;line-height:1.75;}
+.goal b:first-child{display:inline-block;margin-right:6px;padding:1px 9px;border-radius:999px;background:#1668B5;color:#fff;font-size:12.5px;}
+.badge .tslot{margin-left:8px;padding-left:8px;border-left:1px solid currentColor;font-family:"SFMono-Regular",Consolas,Menlo,monospace;}details.extra{margin:14px 0;border:1px dashed #b9c2cd;border-radius:8px;background:#fafbfc;}details.extra>summary{cursor:pointer;padding:9px 14px;font-weight:800;font-size:13px;color:#52606d;list-style:none;}details.extra>summary::-webkit-details-marker{display:none;}details.extra>summary::before{content:"＋ ";color:#8a6200;}details.extra[open]>summary::before{content:"－ ";}details.extra .extra-body{padding:0 16px 12px;font-size:13px;line-height:1.8;color:#334155;}details.extra.fold>summary{color:#334155;}details.extra.fold .extra-body .figure{margin-top:10px;}details.extra.fold .extra-body p.note{margin:8px 0;}.figure+.note,.stp+.note,pre+.note,.figure+script+.note,table.levels+.plabel,table.levels+.axis{margin-top:14px;}.axis{margin-top:18px;}.stp{margin-top:14px;padding:16px 18px 12px;background:#fff;border:1px solid var(--line);border-radius:8px;}.stp .ctl{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:10px;}.stp button{font:700 14px/1 inherit;font-family:inherit;min-height:40px;padding:0 16px;border-radius:6px;border:1px solid #1f2933;background:#fff;color:#1f2933;cursor:pointer;}.stp button.go2{background:#1f2933;color:#fff;}.stp button:disabled{opacity:.35;cursor:default;}.stp input{width:9em;font:700 16px/1 monospace;min-height:40px;padding:0 10px;border:1px solid #94a3b8;border-radius:6px;}.stp .say{min-height:76px;font-size:14px;margin:0 0 10px;}.stp .say b{display:block;font-size:16px;}.stp .w{overflow-x:auto;}.stp svg{display:block;width:100%;min-width:620px;height:auto;}.stp g[data-s]{transition:opacity .3s;}.stp pre{margin:10px 0 0;min-height:130px;background:#1C2027;color:#E6EAF0;border-radius:6px;padding:12px 16px;font-size:13px;line-height:1.7;white-space:pre-wrap;}.stp .cells{display:flex;gap:6px;flex-wrap:wrap;min-height:52px;align-items:center;}.stp .cells span{min-width:44px;height:48px;display:grid;place-items:center;border:2px solid #1668B5;border-radius:6px;background:#E6F1FB;font:700 20px/1 monospace;}.stp .cells span.out{border-color:#0F6B60;background:#E3F5F2;}.stp .rowt{font-size:13px;font-weight:700;color:var(--soft);margin:8px 0 4px;}@media (prefers-reduced-motion:reduce){.stp g[data-s]{transition:none;}}.topnav .inner{height:auto;min-height:54px;padding:5px 0;}.brandstack,.gostack{flex:0 0 auto;display:flex;flex-direction:column;gap:2px;}.gostack{align-items:flex-end;}.topnav a.brand{text-decoration:none;}.brandstack .prev,.gostack .next{font-size:11.5px;font-weight:800;color:#0b5cad;text-decoration:none;white-space:nowrap;line-height:1.2;}</style></head>
+<body>
+
+<header class="topnav">
+  <div class="inner">
+    <div class="brandstack"><a class="brand" href="https://tkoita.github.io/os-pages/" title="資料の一覧へ">第2回 演習資料<span>オペレーティングシステム</span></a><a class="prev" href="第1回_学生用資料_オペレーティングシステム.html">← 第1回の資料</a></div>
+    <div class="links">
+      <a href="#overview">全体像</a>
+      <a href="#part0">PART 0</a>
+      <a href="#part1">PART 1</a>
+      <a href="#part2">PART 2</a>
+      <a href="#part3">PART 3</a>
+      <a href="#help">困ったときは</a>
+      <a href="#ref">参考</a>
+    </div>
+    <div class="gostack"><a class="go" href="#part3">課題・振り返り</a><a class="next" href="https://tkoita.github.io/os-pages/">資料の一覧 →</a></div>
+  </div>
+</header>
+
+<svg width="0" height="0" style="position:absolute;min-width:0" aria-hidden="true"><defs><marker id="a" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="6" markerHeight="6" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1f2933"></path></marker></defs></svg>
+<section class="topnotice" id="top">
+  <h2>★ 今日のミニOSで，必ずやること（3つ）</h2>
+  <div class="checklist">
+    <h4>Checklist</h4>
+    <ul>
+      <li><b>1文字が画面に出るしくみ（<code>ecall</code>）を，図1で説明できるようにする</b></li>
+      <li><b><code>printf.c</code> の ★ A と ★ B の間にコードを貼り，文字列と数を出す</b></li>
+      <li><b><code>./check.sh</code> で，★ A と ★ B の7つを全部 ○ にする</b></li>
+    </ul>
+  </div>
+  <p class="note"><b>この3つが終われば，今日は合格です．</b> 授業で貼るコードは，全部この資料にあります．</p>
+</section>
+
+<section class="sheet i1" id="overview">
+  <div class="eyebrow">本日の概要 <span class="badge">まず読む</span></div>
+  <h1>第2回：printf を自分で作る</h1>
+  <p class="lead">前回は文字列だけでした．今日は，<b>数も出せる printf</b> を自分たちで作ります．</p>
+  <h2>今日の全体像</h2>
+  <p class="note">前回は，<code>puts</code> で文字列を出しました．でも，数は出せませんでした．今日は，数も出せる <code>printf</code> を自分たちで作ります．先に，新しい言葉を3つだけ覚えます．</p>
+  <table class="levels">
+    <thead><tr><th>言葉</th><th>ひとことで言うと</th></tr></thead>
+    <tbody>
+      <tr><td><b>レジスタ</b></td><td>CPU の手元にある，数を1つだけ置ける小さな置き場</td></tr>
+      <tr><td><b><code>ecall</code></b></td><td>「お願いします」と，下の層を呼ぶ命令</td></tr>
+      <tr><td><b>文字コード</b></td><td>文字に付いた番号．<code>'H'</code> は 72，<code>'0'</code> は 48</td></tr>
+    </tbody>
+  </table>
+  <div class="axis">
+    <b>今日使うもの</b>
+    <div class="flowbox" style="margin-top:8px;">
+      <div class="frow"><span class="fno">1</span><span class="ftxt">前回作った Codespace（<a class="ulink" href="https://github.com/codespaces" target="_blank" rel="noopener">自分の Codespace の一覧</a> から開く）</span></div>
+      <div class="farrow">＋</div>
+      <div class="frow"><span class="fno">2</span><span class="ftxt"><code>os02</code> フォルダの <code>printf.c</code>（今日書き足すファイル）</span></div>
+    </div>
+  </div>
+  <div class="foot">オペレーティングシステム ／ 第2回 演習資料</div>
+</section>
+
+<section class="sheet i2" id="part0">
+  <div class="eyebrow">PART <span class="no">0</span> <span class="badge">準備<span class="tslot">目安 3分</span></span></div>
+  <h1>準備</h1>
+  <div class="goal"><b>このパートのゴール</b>　書き足す前の <code>printf</code> が，数を出せないことを見た．</div>
+  <p class="plabel sub">0-1　今日のファイルを取り出して，動かす</p>
+  <ol class="steps">
+    <li><b>ターミナル1</b> で，次の3行を順に打つ</li>
+  </ol>
+<pre class="code" data-file="ターミナル1" data-kind="term">cd /workspaces/os-pages
+git pull
+cd os02</pre>
+  <ol class="steps" start="2">
+    <li>続けて，動かす</li>
+  </ol>
+<pre class="code" data-file="ターミナル1" data-kind="term">./run.sh</pre>
+  <p class="note"><b>こうなれば OK：</b> 最後の4行が，次のように <b>欠けて</b> 出る．まだ中身を書いていないからです．</p>
+<pre class="fig" data-file="ターミナル1" data-kind="term">Hello, !
+answer = 
+minus  = 
+kernel_main = 0x</pre>
+  <ol class="steps" start="3">
+    <li><code>Ctrl</code> ＋ <code>C</code> で終わる</li>
+  </ol>
+  <div class="foot">PART 0 ／ 準備</div>
+</section>
+
+<section class="sheet k1" id="part1">
+  <div class="eyebrow">PART <span class="no">1</span> <span class="badge">読む<span class="tslot">目安 7分</span></span></div>
+  <h1>1文字が画面に出るしくみ</h1>
+  <div class="goal"><b>このパートのゴール</b>　<code>putchar</code> の中で，<code>a7</code> と <code>a0</code> に何を入れているかを言える．</div>
+  <p class="plabel sub">1-1　窓口に，紙を2枚置いて呼び鈴を押す</p>
+  <p class="note">カーネルは，まだ画面の使い方を知りません．だから，OpenSBI に頼みます．役所の窓口に似ています．<b>用件の番号</b> と <b>中身</b> を決まった場所に置き，呼び鈴を押します．</p>
+  <p class="note">図1は，<code>'H'</code> を頼むときの流れを示しています．<code>a7</code> と <code>a0</code> は，レジスタの名前です．</p>
+<div class="figure"><svg viewBox="0 0 720 250" role="img" aria-label="カーネルがa7に1，a0に72を入れてecallを実行し，OpenSBIが1文字を画面に出す"><text x="125" y="20" font-size="14" font-weight="700" text-anchor="middle" fill="#1f2933">① 紙を置く</text><text x="360" y="20" font-size="14" font-weight="700" text-anchor="middle" fill="#1f2933">② 呼び鈴を押す</text><text x="595" y="20" font-size="14" font-weight="700" text-anchor="middle" fill="#1f2933">③ 仕事をする</text><rect x="10" y="32" width="230" height="170" rx="8" fill="#FAE5DD" stroke="#BE3E1B" stroke-width="2"></rect><text x="125" y="58" font-size="15" font-weight="700" text-anchor="middle" fill="#1f2933">カーネル（putchar）</text><rect x="26" y="74" width="198" height="50" rx="8" fill="#fff" stroke="#334155" stroke-width="2"></rect><text x="40" y="105" font-size="16" font-weight="700" text-anchor="start" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">a7</text><text x="80" y="105" font-size="16" font-weight="700" text-anchor="start" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">= 1</text><text x="212" y="105" font-size="13" font-weight="400" text-anchor="end" fill="#1f2933">1文字出す</text><rect x="26" y="136" width="198" height="50" rx="8" fill="#fff" stroke="#334155" stroke-width="2"></rect><text x="40" y="167" font-size="16" font-weight="700" text-anchor="start" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">a0</text><text x="80" y="167" font-size="16" font-weight="700" text-anchor="start" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">= 72</text><text x="212" y="167" font-size="13" font-weight="400" text-anchor="end" fill="#1f2933">&#x27;H&#x27; の番号</text><line x1="250" y1="116" x2="468" y2="116" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"></line><text x="360" y="104" font-size="18" font-weight="700" text-anchor="middle" fill="#8C2D12" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">ecall</text><text x="360" y="142" font-size="13" font-weight="400" text-anchor="middle" fill="#1f2933">下の層を呼ぶ</text><rect x="478" y="32" width="232" height="170" rx="8" fill="#EFE3FA" stroke="#6d28a8" stroke-width="2"></rect><text x="594" y="58" font-size="15" font-weight="700" text-anchor="middle" fill="#1f2933">OpenSBI</text><text x="494" y="96" font-size="14" font-weight="400" text-anchor="start" fill="#1f2933">a7 を見る → 1番だ</text><text x="494" y="126" font-size="14" font-weight="400" text-anchor="start" fill="#1f2933">a0 を見る → 72番だ</text><text x="494" y="156" font-size="14" font-weight="400" text-anchor="start" fill="#1f2933">72番の文字を画面へ</text><text x="494" y="186" font-size="17" font-weight="700" text-anchor="start" fill="#1f2933">→ H</text><text x="360" y="236" font-size="13" font-weight="400" text-anchor="middle" fill="#52606d">a7 と a0 はレジスタ（CPU の手元の小さな置き場）．どちらからも見える</text></svg><p class="cap ipsj"><b>図1</b>レジスタに用件と中身を置き，<code>ecall</code> で呼ぶ</p></div>
+  <p class="note"><code>lib.c</code> の <code>putchar</code> は，この3つをそのまま書いたものです．<b>書き換えません．読むだけです．</b></p>
+<pre class="code" data-file="lib.c">void putchar(char ch) {
+    register long a0 __asm__("a0") = (unsigned char) ch;  <span class="cmt">// 中身：出したい文字</span>
+    register long a7 __asm__("a7") = 1;                   <span class="cmt">// 用件：1番（1文字出す）</span>
+    __asm__ __volatile__("ecall" : "+r"(a0) : "r"(a7) : "a1", "memory");  <span class="cmt">// 呼び鈴</span>
+}</pre>
+  <div class="ainote"><b>★ 覚えるのは「用件は <code>a7</code>，中身は <code>a0</code>，呼ぶのは <code>ecall</code>」だけです．</b> まわりの記号は，C 言語の中に CPU の命令を書くための決まり文句です．</div>
+  <p class="plabel sub">1-2　数の 7 と，文字の '7' は違う</p>
+  <p class="note">画面に出せるのは文字だけです．数の 7 を渡しても，<code>7</code> とは出ません．文字の <code>'0'</code> は 48 番で，<code>'1'</code> は 49 番，<code>'2'</code> は 50 番と続きます．だから，<b><code>'0' + 7</code> が，文字の <code>'7'</code></b> になります．この1行は，★ B でも使います．</p>
+  <div class="foot">PART 1 ／ 読む</div>
+</section>
+
+<section class="sheet k2" id="part2">
+  <div class="eyebrow">PART <span class="no">2</span> <span class="badge">手を動かす<span class="tslot">目安 15分</span></span></div>
+  <h1>printf を書く</h1>
+  <div class="goal"><b>このパートのゴール</b>　<code>Hello, Koita OS!</code> と <code>answer = 2027</code> が，自分たちの <code>printf</code> で出た．</div>
+  <p class="plabel sub">2-1　printf は，文字を1つずつ見ていく</p>
+  <p class="note">図2は，<code>printf("answer = %d\n", 2027)</code> の動きを示しています．ふつうの文字は，そのまま出します．<code>%</code> が来たら，<b>次の文字で仕事を決めます．</b> この見ていく部分は，もう書いてあります．</p>
+<div class="figure"><svg viewBox="0 0 720 200" role="img" aria-label="ふつうの文字はそのまま出し，%dが来たら次の引数を数として出す"><rect x="30" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="53.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">a</text><rect x="76" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="99.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">n</text><rect x="122" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="145.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">s</text><rect x="168" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="191.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">w</text><rect x="214" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="237.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">e</text><rect x="260" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="283.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">r</text><rect x="306" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="329.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">␣</text><rect x="352" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="375.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">=</text><rect x="398" y="34" width="46" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="421.0" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">␣</text><rect x="444" y="34" width="78.2" height="46" fill="#FAE5DD" stroke="#BE3E1B" stroke-width="3"></rect><text x="483.1" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">%d</text><rect x="522.2" y="34" width="78.2" height="46" fill="#fff" stroke="#94a3b8" stroke-width="1.5"></rect><text x="561.3000000000001" y="64" font-size="18" font-weight="700" text-anchor="middle" fill="#1f2933" font-family="SFMono-Regular,Consolas,Menlo,DejaVu Sans Mono,monospace" style="white-space:pre">\n</text><text x="30" y="22" font-size="14" font-weight="700" text-anchor="start" fill="#1f2933">書式の文字列を，左から1文字ずつ見る →</text><rect x="30" y="128" width="330" height="60" rx="8" fill="#f1f5f9" stroke="#334155" stroke-width="2"></rect><text x="195" y="153" font-size="15" font-weight="700" text-anchor="middle" fill="#1f2933">ふつうの文字</text><text x="195" y="176" font-size="14" font-weight="400" text-anchor="middle" fill="#1f2933">そのまま putchar で出す</text><line x1="200" y1="82" x2="200" y2="124" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"></line><line x1="483.1" y1="82" x2="483.1" y2="124" stroke="#1f2933" stroke-width="2.5" marker-end="url(#a)"></line><rect x="390" y="128" width="300" height="60" rx="8" fill="#FAE5DD" stroke="#BE3E1B" stroke-width="2"></rect><text x="540" y="153" font-size="15" font-weight="700" text-anchor="middle" fill="#1f2933">% が来たら，次の文字で決める</text><text x="540" y="176" font-size="14" font-weight="400" text-anchor="middle" fill="#1f2933">d → 次の引数 2027 を，数として出す</text></svg><p class="cap ipsj"><b>図2</b><code>%</code> の次の文字で，仕事が決まる</p></div>
+  <p class="note">足りないのは，<code>%s</code> と <code>%d</code> の仕事の中身だけです．</p>
+  <div class="ainote"><b>★ 今日の貼り方は，どれも同じです．</b> ① <code>printf.c</code> を開き，<code>Ctrl</code> ＋ <code>F</code> で「ここまで」の目印を探して，<code>Esc</code> で検索を閉じる ② <code>Home</code> を2回 → <code>Enter</code> → <code>↑</code> で，空の行を作る ③ 枠の「コピー」→ <code>Ctrl</code> ＋ <code>V</code> → <code>Ctrl</code> ＋ <code>S</code>．<b>目印の2行は消しません．</b></div>
+  <p class="plabel sub">2-2　★ A：文字列を出す（<code>%s</code>）</p>
+  <div class="vbox teal"><p class="vhead">★ A　<code>★ A ここまで</code> のすぐ上に，1行を貼る</p>
+<pre class="code" data-file="printf.c">            puts(va_arg(args, const char *));  <span class="cmt">// 次の引数を文字列として取り出し，出す</span></pre>
+  <p class="note">貼ったら <code>./run.sh</code> で動かします．</p>
+  </div>
+  <p class="note"><code>va_arg</code> は，<code>printf</code> に渡された引数を <b>1つずつ順に取り出す</b> 道具です．</p>
+  <p class="note"><b>こうなれば OK：</b> 1行目が <code>Hello, Koita OS!</code> になる．<code>Ctrl</code> ＋ <code>C</code> で終わります．</p>
+  <p class="plabel sub">2-3　★ B：数を出す（<code>%d</code>）</p>
+  <p class="note">数は，そのままでは出せません．<b>1桁ずつ文字に</b> します．10 で割った余りが，いちばん下の桁です．</p>
+  <p class="note">図3で，2027 がばらばらになる様子を見てください．「次へ進む」で1段ずつ進みます．数を変えても試せます．</p>
+<div class="stp" id="digits"><div class="ctl"><label for="dgn">数</label><input id="dgn" inputmode="numeric" value="2027" maxlength="8"><button type="button" class="back">戻る</button><button type="button" class="go2">次へ進む</button><b class="st"></b></div><p class="say" aria-live="polite"></p><p class="rowt">buf（取り出した順）</p><div class="cells" data-c="buf"></div><p class="rowt">画面</p><div class="cells" data-c="out"></div><p class="cap ipsj"><b>図3</b>数を1桁ずつ文字にして，後ろから出す</p></div>
+<script>(function(){
+var w=document.getElementById('digits'),q=function(s){return w.querySelector(s)},inp=q('input'),k=0,S=[];
+function make(){
+  var n=parseInt(inp.value,10);if(!(n>=0))n=0;
+  var v=n,buf=[],i;S=[{t:'はじめ',d:'v = '+n+'．buf は空です．',b:[],o:[]}];
+  do{var r=v%10,nv=Math.floor(v/10);buf=buf.concat(r);
+    S.push({t:v+' を 10 で割る',d:'余りは '+r+'．いちばん下の桁です．文字の \''+r+'\' にして buf に置きます．残りは '+nv+(nv?' なので，続けます．':' になったので，取り出しは終わりです．'),b:buf,o:[]});v=nv;}while(v>0);
+  var out=[];for(i=buf.length-1;i>=0;i--){out=out.concat(buf[i]);
+    S.push({t:'buf の後ろから出す',d:'buf['+i+'] の \''+buf[i]+'\' を画面に出します．'+(i?'':'これで完成です．'),b:buf.slice(0,i),o:out});}
+}
+function cells(sel,a,c){var e=q('[data-c='+sel+']');e.replaceChildren.apply(e,a.map(function(x){var s=document.createElement('span');s.textContent=x;if(c)s.className=c;return s;}));}
+function show(){var s=S[k];q('.st').textContent=k+' / '+(S.length-1);var b=document.createElement('b');b.textContent=s.t;q('.say').replaceChildren(b,s.d);
+  cells('buf',s.b);cells('out',s.o,'out');q('.back').disabled=k===0;q('.go2').textContent=k===S.length-1?'最初から見る':'次へ進む';}
+q('.go2').addEventListener('click',function(){k=k===S.length-1?0:k+1;show();});
+q('.back').addEventListener('click',function(){k=Math.max(0,k-1);show();});
+inp.addEventListener('input',function(){k=0;make();show();});make();show();
+})();
+</script>
+  <p class="note"><b>下の桁から出てくるので，いったん <code>buf</code> に置き，後ろから出します．</b> これが，次のコードの形です．</p>
+  <div class="vbox blue"><p class="vhead">★ B　<code>★ B ここまで</code> のすぐ上に，次の全部を貼る</p>
+<pre class="code" data-file="printf.c">    unsigned int v = n;
+    if (n &lt; 0) {               <span class="cmt">// 負の数は，先に - を出して，正の数にする</span>
+        putchar('-');
+        v = -v;
+    }
+
+    char buf[10];              <span class="cmt">// 取り出した桁を置く場所</span>
+    int i = 0;
+    do {
+        buf[i] = '0' + v % 10;  <span class="cmt">// いちばん下の桁を，文字にして置く</span>
+        i++;
+        v = v / 10;             <span class="cmt">// いちばん下の桁を捨てる</span>
+    } while (v &gt; 0);
+
+    while (i &gt; 0) {            <span class="cmt">// 後ろから出す</span>
+        i--;
+        putchar(buf[i]);
+    }</pre>
+  </div>
+  <p class="note"><b>こうなれば OK：</b> <code>./run.sh</code> で <code>answer = 2027</code> と <code>minus  = -15</code> が出る．<code>kernel_main = 0x</code> のあとは，まだ空です（課題）．</p>
+  <p class="plabel sub">2-4　自己採点する</p>
+<pre class="code" data-file="ターミナル1" data-kind="term">./check.sh</pre>
+  <p class="note"><b>こうなれば OK：</b> ★ A の2つと，★ B の5つが全部 ○ になり，「授業の分（★ A，★ B）は完成です．」と出る．★ C は × のままでかまいません．</p>
+  <details class="extra"><summary>余裕があれば：<code>do</code> を <code>while</code> に変えると，どの行が × になるか</summary><div class="extra-body">数が 0 のときだけ，1回も回らずに何も出なくなります．<code>check.sh</code> の「0」の行で気付けます．試したら，元に戻してください．</div></details>
+  <div class="foot">PART 2 ／ 手を動かす</div>
+</section>
+
+<section class="sheet k3" id="part3">
+  <div class="eyebrow">PART <span class="no">3</span> <span class="badge">課題・振り返り<span class="tslot">目安 5分</span></span></div>
+  <h1>課題と振り返り</h1>
+  <div class="goal"><b>このパートのゴール</b>　課題で何を書けばよいかが分かった．</div>
+  <p class="plabel sub">3-1　課題 ★ C：16進数で出す（<code>%x</code>）</p>
+  <p class="note">メモリの番地は，16進数で書くのがふつうです．<code>print_hex</code> の <code>★ C ここから</code> と <code>★ C ここまで</code> の間を，<b>自分で書いてください．</b> コードはこの資料にありません．手がかりは3つです．</p>
+  <ul class="bullets">
+    <li>★ B と <b>同じ形</b> です．10 で割っていた所が，16 に変わります</li>
+    <li>16進数の1桁は，0〜9 と a〜f の16種類です．<code>"0123456789abcdef"[5]</code> と書くと，文字の <code>'5'</code> が取れます</li>
+    <li><code>unsigned int</code> なので，負の数の処理は要りません</li>
+  </ul>
+  <p><span class="lbl">確かめ方</span> <code>./check.sh</code> で ★ C の3つが ○ になり，<code>./run.sh</code> の最後の行が <code>kernel_main = 0x802…</code> になる．<b>第1回で見た <code>0x80200000</code> の，すぐ近くに</b> カーネルがいることが分かります．</p>
+  <p class="note">提出の方法と締切は，授業で伝えます．AI に聞いてもかまいませんが，<b>自分が出した行は，1行ずつ説明できるように</b> しておいてください．</p>
+  <p class="plabel sub">3-2　振り返り</p>
+  <details class="extra fold"><summary>問1　<code>putchar</code> で <code>a7</code> を 1 にしているのは，なぜですか</summary><div class="extra-body">
+  <p class="note">OpenSBI への用件の番号だからです．1番が「1文字出す」です．番号が違うと，別の仕事を頼むことになります．</p>
+  </div></details>
+  <details class="extra fold"><summary>問2　<code>%d</code> で，桁をいったん <code>buf</code> に置くのはなぜですか</summary><div class="extra-body">
+  <p class="note">10 で割っていくと，下の桁から順に出てくるからです．そのまま画面に出すと，2027 が 7202 になります．</p>
+  </div></details>
+  <div class="foot">PART 3 ／ 課題・振り返り</div>
+</section>
+
+<section class="sheet i1" id="help">
+  <div class="eyebrow">補足 <span class="badge">止まったときに</span></div>
+  <h1>困ったときは</h1>
+  <table class="levels">
+    <thead><tr><th>画面に出た文字・様子</th><th>まず確かめること</th></tr></thead>
+    <tbody>
+      <tr><td><code>error:</code> が出てビルドできない</td><td>目印の2行の間に，枠の全部を貼ったか．<code>{</code> と <code>}</code> が欠けていないか</td></tr>
+      <tr><td><code>answer = 7202</code> と逆に出る</td><td>後ろから出す <code>while (i &gt; 0)</code> のかたまりを貼ったか</td></tr>
+      <tr><td><code>Hello, !</code> のまま</td><td>★ A を貼ったあと，<code>Ctrl</code> ＋ <code>S</code> で保存したか</td></tr>
+      <tr><td><code>cd: os02: No such file</code></td><td><code>git pull</code> を打ったか</td></tr>
+      <tr><td>貼り付けができない</td><td>Chrome か Edge で開き直す</td></tr>
+    </tbody>
+  </table>
+  <div class="foot">オペレーティングシステム ／ 第2回 演習資料</div>
+</section>
+
+<section class="sheet i1" id="ref">
+  <div class="eyebrow">参考 <span class="badge">授業では扱いません</span></div>
+  <h1>参考</h1>
+  <table class="levels">
+    <thead><tr><th>言葉</th><th>意味</th></tr></thead>
+    <tbody>
+      <tr><td>SBI</td><td>カーネルが OpenSBI に頼むときの約束事．<code>a7</code> の番号もここで決まっている</td></tr>
+      <tr><td>可変長引数</td><td><code>printf(…, ...)</code> のように，数が決まっていない引数．<code>va_start</code>・<code>va_arg</code>・<code>va_end</code> で扱う</td></tr>
+      <tr><td>システムコール</td><td>アプリがカーネルに頼むしくみ．これも <code>ecall</code> を使う．第13回で作る</td></tr>
+    </tbody>
+  </table>
+  <div class="foot">オペレーティングシステム ／ 第2回 演習資料</div>
+</section>
+
+<script>
+(function(){
+  // --- コード欄にコピーボタン ---
+  document.querySelectorAll('pre.code').forEach(function(pre){
+    var w=document.createElement('div'); w.className='codewrap';
+    pre.parentNode.insertBefore(w,pre); w.appendChild(pre);
+    var b=document.createElement('button'); b.type='button'; b.className='copybtn'; b.textContent='コピー';
+    b.addEventListener('click',function(){
+      var t=pre.innerText;
+      var done=function(){ b.textContent='コピーしました'; b.classList.add('done');
+        setTimeout(function(){ b.textContent='コピー'; b.classList.remove('done'); },1600); };
+      if(navigator.clipboard&&navigator.clipboard.writeText){
+        navigator.clipboard.writeText(t).then(done,function(){fallback(t,done);});
+      } else { fallback(t,done); }
+    });
+    w.appendChild(b);
+  });
+  function fallback(t,cb){
+    var ta=document.createElement('textarea'); ta.value=t;
+    ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    try{ document.execCommand('copy'); cb(); }catch(e){}
+    document.body.removeChild(ta);
+  }
+
+  // --- チェックリストをクリックで消し込み ---
+  document.querySelectorAll('.checklist').forEach(function(cl){
+    var items=cl.querySelectorAll('li'), h4=cl.querySelector('h4');
+    var prog=document.createElement('span'); prog.className='ckprog';
+    if(h4) h4.appendChild(prog);
+    var hint=document.createElement('p'); hint.className='ckhint';
+    hint.textContent='※ クリックすると消し込みできます（保存はされません）';
+    if(h4) h4.insertAdjacentElement('afterend',hint);
+    function upd(){ prog.textContent=cl.querySelectorAll('li.done').length+' / '+items.length; }
+    items.forEach(function(li){
+      li.addEventListener('click',function(e){
+        if(e.target.closest('a')) return;
+        li.classList.toggle('done'); upd();
+      });
+    });
+    upd();
+  });
+
+  // --- 現在位置をナビに反映 ---
+  var links=[].slice.call(document.querySelectorAll('.topnav .links a'));
+  var secs=links.map(function(a){ return document.querySelector(a.getAttribute('href')); });
+  function spy(){
+    var idx=-1;
+    secs.forEach(function(s,i){ if(s && s.getBoundingClientRect().top<=96) idx=i; });
+    links.forEach(function(a,i){ a.classList.toggle('on', i===idx); });
+    var on=links[idx];
+    if(on && on.parentNode.scrollWidth>on.parentNode.clientWidth){
+      var p=on.parentNode, l=on.offsetLeft-p.offsetLeft;
+      if(l<p.scrollLeft || l+on.offsetWidth>p.scrollLeft+p.clientWidth){
+        p.scrollTo({left:l-16,behavior:'smooth'});
+      }
+    }
+  }
+  window.addEventListener('scroll',spy,{passive:true});
+  window.addEventListener('resize',spy); spy();
+})();
+</script>
+<!-- sitefooter:start -->
+<style>.nislab-foot-sp{height:44px}footer.nislab-foot{position:fixed;left:0;right:0;bottom:0;z-index:70;box-sizing:border-box;margin:0;padding:0 16px;max-width:none;background:rgba(220,226,233,.95);backdrop-filter:saturate(150%) blur(10px);-webkit-backdrop-filter:saturate(150%) blur(10px);border-top:1px solid #c2cbd6;font:700 12.5px/1 system-ui,-apple-system,'Segoe UI','Hiragino Sans','Hiragino Kaku Gothic ProN','Yu Gothic UI',Meiryo,sans-serif;color:#52606d}footer.nislab-foot .nf-in{height:34px;display:flex;align-items:center;justify-content:center;gap:0;white-space:nowrap;overflow:hidden}footer.nislab-foot a{color:#1f5fa8;text-decoration:none}footer.nislab-foot a:hover{text-decoration:underline}footer.nislab-foot .sep{margin:0 .8em;color:#9aa5b1;font-weight:400}footer.nislab-foot .nf-upd{font-weight:400;color:#52606d}footer.nislab-foot .nf-upd b{font-weight:700;font-variant-numeric:tabular-nums}@media (max-width:560px){footer.nislab-foot .nf-mail{display:none}footer.nislab-foot .sep2{display:none}footer.nislab-foot{font-size:11px;padding:0 8px}footer.nislab-foot .sep{margin:0 .5em}}@media print{footer.nislab-foot{position:static;background:none;border-top:1px solid #ccc}.nislab-foot-sp{display:none}}</style>
+<div class="nislab-foot-sp" aria-hidden="true"></div><footer class="nislab-foot"><div class="nf-in"><a href="https://nisk.doshisha.ac.jp/" target="_blank" rel="noopener">NISLab (Koita &amp; Kohiga)</a><span class="sep">＋</span><a href="https://zenn.dev/p/nislab" target="_blank" rel="noopener">Zenn</a><span class="sep sep2">｜</span><span class="nf-mail">Koita (<a href="mailto:tkoita@mail.doshisha.ac.jp">tkoita@mail.doshisha.ac.jp</a>)</span><span class="sep">｜</span><span class="nf-upd" title="このページを最後に直した日時">最終更新 <b>2026-12-25 09:00</b></span></div></footer>
+<script>(function(){
+var f=document.querySelector('footer.nislab-foot');if(!f)return;
+try{var t=document.querySelector('.topnav,header');if(t){var c=getComputedStyle(t);
+ if(c.backgroundColor&&c.backgroundColor!=='rgba(0, 0, 0, 0)')f.style.background=c.backgroundColor;
+ if(c.borderBottomColor&&parseFloat(c.borderBottomWidth)>0)f.style.borderTopColor=c.borderBottomColor;}}catch(e){}
+var busy=false;
+function lift(){busy=false;var h=f.offsetHeight,vh=innerHeight;
+ var els=document.body.querySelectorAll(':scope > *, :scope > * > *');
+ for(var i=0;i<els.length;i++){var el=els[i];if(el===f||f.contains(el))continue;
+  var cs=getComputedStyle(el);if(cs.position!=='fixed')continue;
+  var b=el.getAttribute('data-nf-b');
+  if(b===null){if(cs.bottom==='auto'||cs.top!=='auto'&&parseFloat(cs.top)<vh*0.5)continue;
+   b=parseFloat(cs.bottom);if(!(b<120))continue;el.setAttribute('data-nf-b',b);}
+  el.style.setProperty('bottom',(parseFloat(b)+h)+'px','important');}}
+function req(){if(!busy){busy=true;requestAnimationFrame(lift);}}
+req();addEventListener('load',req);addEventListener('resize',req);
+try{new MutationObserver(req).observe(document.body,{childList:true,subtree:false});}catch(e){}
+setTimeout(req,1500);
+})();</script>
+<!-- sitefooter:end -->
+<!-- bgphoto:start -->
+<script>/* ============================================================================
+ * bgphoto.js — 資料の背景（灰色のところ）に、明るい風景の写真を出す（2026-12-06 作成・2026-12-07 改訂、小板）
+ * ----------------------------------------------------------------------------
+ *  ・気分が明るくなる写真30枚（ひまわり・菜の花・チューリップ・桜・熱気球・虹・ラベンダー・海・青空など）から選ぶ
+ *  ・開いたときに1枚、そのあと15分ごとに別の1枚へゆっくり切り替える。前と同じ写真は選ばない
+ *    （この PC の localStorage に最後の1枚を残し、開き直しても同じ写真から始まらないようにする）
+ *  ・写真は Unsplash の配信（images.unsplash.com）から、画面の幅に合った大きさで読む。読めないときは今までの灰色のまま
+ *  ・白い用紙の外側だけに出す。うすい白を重ねて、目立ちすぎないようにする。印刷には出ない
+ *  ・フッターに「背景：撮影者 / Unsplash」を小さく出す（元のページへのリンク。切り替えると書き換える）
+ *  ・URL の ?bg=0 で写真を出さない、?bg=3 で3枚目に決める（切り替えない）、?bgmin=0.2 で切り替えの間隔を 0.2分にする（見た目の確認用）
+ *  ・写真はすべて Unsplash License（無料・名前の表示は不要）。一覧は 共通/live/bg/README.md
+ * ========================================================================== */
+(function () {
+  'use strict';
+  var CDN = 'https://images.unsplash.com/photo-';
+  var EVERY_MIN = 15;
+  // [写真の番号, 撮影者, Unsplash のページの id, 景色]
+  var LIST = [
+    ['1784712673780-142867e93784', 'Wolfgang Weiser', 'Wb2ME59xivE', '青空とひまわり畑'],
+    ['1627891374362-c6ca6c675cb3', 'Allyson Beaucourt', '8bEMXJ_NwF4', '日の差すひまわり畑'],
+    ['1783442472040-8af1e5228a72', 'Wojciech Wyszkowski', 'sjtY-X5RVw0', '青空と黄色い菜の花畑'],
+    ['1599652087006-e7318231a70f', 'Michael Obeysekera', 'ou8QcATVmh4', '白い雲と菜の花畑'],
+    ['1774479341808-def72e8236ac', 'Fred Amini', 'TzoWpI57mGw', '色とりどりのチューリップ畑'],
+    ['1619540778121-83b18d2c867d', 'Christiana Bohorquez', 'dx2xcwgn5ps', '赤いチューリップ畑'],
+    ['1629725593792-727bbe2255b2', 'Ken Shono', 'QdUvMdmbrRg', '丘に広がる花の帯'],
+    ['1678964335849-30d96ce65870', 'Wenhao Ruan', 'NB-y3no23Iw', '青空と桜の枝'],
+    ['1462524500090-89443873e2b4', 'Anders Jildén', 'O85h02qZ24w', '見上げた桜と日の光'],
+    ['1615045888740-fae1556c0e9e', 'Stefan K', '3dEejEXQZcg', '満開の桜と青空'],
+    ['1514923995763-768e52f5af87', 'Kyle Hinkson', 'xyXcGADvAwE', '青空にたくさんの熱気球'],
+    ['1497531551184-06b252e1bee1', 'Aaron Burden', 'h7wpIMY3O3E', '青空に浮かぶ熱気球'],
+    ['1507608869274-d3177c8bb4c7', 'ian dooley', 'DuBNA1QMpPA', '空いっぱいの熱気球'],
+    ['1593362831502-5c3ad1c05f57', 'Stainless Images', 'JzCf5Y3XmFU', '虹と緑の草原'],
+    ['1766833796799-a861104c7013', 'Hansjörg Rath', 'dMp-ozvn2iE', '虹と湖畔の赤い小屋'],
+    ['1600699260716-d5ed9a3f9efe', 'Dimitri Iakymuk', 'mCR10j_B6sM', '青空とラベンダー畑'],
+    ['1499002238440-d264edd596ec', 'Léonard Cotte', 'c1Jp-fo53U8', '夕日のラベンダー畑'],
+    ['1773201074266-5e923d725cad', 'Vivu Vietnam', 'vx5R9iWEunQ', '丘に並ぶカラフルな家'],
+    ['1596654907140-cac29b49fca4', 'Tjaard Krusch', '9qb1eRkgxc0', 'カラフルな家並み'],
+    ['1778295468457-34bd9f61456a', 'Declan Sun', 'EoPquBLBtnM', '日だまりの黄色い野の花'],
+    ['1780169875518-80d86c19f3ba', 'Krzysztof Płocha', 'i48EHn6ZY6Q', 'ポピーの咲く畑'],
+    ['1518717202715-9fa9d099f58a', 'Chris Barbalis', '-nYBR0LFTvQ', '青空と緑の丘'],
+    ['1678989400539-51724d43b9ac', 'Tatiana Reusche', '76AZ_C1lDgU', '白い雲と緑の草原'],
+    ['1780408452842-e0c4ba054e64', 'Georgi Kalaydzhiev', 'eVvu0PIDrJI', '緑の谷と雪山'],
+    ['1545579133-99bb5ab189bd', 'jcob nasyr', 'ppMxyOhPtd8', 'ヤシの木と白い砂浜'],
+    ['1775990694711-5b59dcdd9d88', 'Armand Mckenzie', 'a_-xp8Ju_b4', 'ターコイズの海と白い砂州'],
+    ['1623876355063-15d1d5e5b89b', 'Marty O’Neill', 'ELz250C4R6U', '白い砂浜と青い海'],
+    ['1608738201873-b041cfa51059', 'Elizabeth Biar', 'bE3su6FSNbs', '青い海とヨット'],
+    ['1748623865362-69cd120dc9f0', 'Nusrat Unissa', 'q9FdM2YMYXs', '日の光と湖'],
+    ['1535608577102-bb54e62fe045', 'Justin Cron', 'XRsk4uKgqJE', '青空と赤いカエデ']
+  ];
+  var q = (location.search.match(/[?&]bg=([^&]*)/) || [])[1];
+  if (q === '0') return;
+  var qm = parseFloat((location.search.match(/[?&]bgmin=([^&]*)/) || [])[1]);
+  if (qm > 0) EVERY_MIN = qm;
+  var fixed = !!(q && /^\d+$/.test(q) && +q >= 1 && +q <= LIST.length);
+  var KEY = 'bgphoto-last', cur = -1;
+  try { cur = parseInt(localStorage.getItem(KEY), 10); } catch (e) {}
+  if (!(cur >= 0 && cur < LIST.length)) cur = -1;
+
+  function nextIndex() {                       // 今の写真とは違う1枚を選ぶ
+    if (cur < 0) return Math.floor(Math.random() * LIST.length);
+    var i = Math.floor(Math.random() * (LIST.length - 1));
+    return i >= cur ? i + 1 : i;
+  }
+  function url(p) {                            // 画面の幅に合わせて 800〜2400px で読む
+    var w = Math.max(screen.width || 0, window.innerWidth || 0) * (window.devicePixelRatio || 1);
+    w = Math.min(2400, Math.max(800, Math.ceil(w / 400) * 400));
+    return CDN + p[0] + '?auto=format&fit=crop&w=' + w + '&q=70';
+  }
+
+  var st = document.createElement('style');
+  st.textContent =
+    '.bgphoto{position:fixed;inset:0;z-index:-1;pointer-events:none;background-color:#dce2e9;background-size:cover;background-position:center;' +
+    'opacity:0;transition:opacity 2s ease;}' +
+    '.bgphoto.on{opacity:1;}' +
+    '.bgphoto:after{content:"";position:absolute;inset:0;background:rgba(236,240,244,.28);}' +
+    'html.has-bgphoto,html.has-bgphoto body{background-color:transparent!important;}' +
+    'html.has-bgphoto{background:#dce2e9;}' +
+    'footer.nislab-foot .bgcredit{font-weight:600;color:#7b8794;}' +
+    'footer.nislab-foot .bgcredit a{color:#7b8794;}' +
+    '@media (max-width:820px){footer.nislab-foot .bgcredit,footer.nislab-foot .sep3{display:none;}}' +
+    '@media print{.bgphoto{display:none!important;}html.has-bgphoto,html.has-bgphoto body{background:#fff!important;}}';
+  document.head.appendChild(st);
+
+  var layer = null;                            // いま見えている背景の層
+  function show(i) {
+    var p = LIST[i], img = new Image();
+    img.onload = function () {
+      cur = i;
+      try { localStorage.setItem(KEY, String(i)); } catch (e) {}
+      var d = document.createElement('div');
+      d.className = 'bgphoto';
+      d.setAttribute('aria-hidden', 'true');
+      d.style.backgroundImage = 'url("' + img.src + '")';
+      document.body.insertBefore(d, layer ? layer.nextSibling : document.body.firstChild);
+      document.documentElement.classList.add('has-bgphoto');
+      var old = layer; layer = d;
+      requestAnimationFrame(function () { requestAnimationFrame(function () { d.classList.add('on'); }); });
+      if (old) setTimeout(function () { if (old.parentNode) old.parentNode.removeChild(old); }, 2500);
+      credit(p);
+    };
+    img.src = url(p);
+  }
+
+  function credit(p) {
+    var f = document.querySelector('footer.nislab-foot .nf-in');
+    if (!f) return;
+    var s = f.querySelector('.bgcredit');
+    if (!s) {
+      var sep = document.createElement('span'); sep.className = 'sep sep3'; sep.textContent = '｜';
+      s = document.createElement('span'); s.className = 'bgcredit';
+      f.appendChild(sep); f.appendChild(s);
+    }
+    s.title = p[3];
+    s.textContent = '背景：';
+    var a = document.createElement('a');
+    a.href = 'https://unsplash.com/photos/' + p[2]; a.target = '_blank'; a.rel = 'noopener';
+    a.textContent = p[1] + ' / Unsplash';
+    s.appendChild(a);
+  }
+
+  show(fixed ? +q - 1 : nextIndex());
+  if (fixed) return;
+  var due = Date.now() + EVERY_MIN * 60000;
+  function tick() {                            // 画面に出ているときだけ切り替える（隠れていた間の分は、戻ったときに1回だけ）
+    if (document.hidden) return;
+    if (Date.now() >= due) { due = Date.now() + EVERY_MIN * 60000; show(nextIndex()); }
+  }
+  setInterval(tick, Math.min(30000, EVERY_MIN * 60000 / 4));
+  document.addEventListener('visibilitychange', tick);
+})();
+</script>
+<!-- bgphoto:end -->
+</body>
+</html>
