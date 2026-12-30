@@ -42,6 +42,20 @@ input:disabled,textarea:disabled,select:disabled{background:#eef2f7;color:#47556
 .vbox video{display:block;width:100%;height:100%}
 .over{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:16px;background:rgba(6,16,58,.9);color:#fff;text-align:center;padding:16px}
 .over[hidden]{display:none}.over b{font-size:26px}.over .btn.sub{background:transparent!important;color:#fff!important;border-color:#9fb7e8!important}.cm-bgb{display:none!important}
+/* 動画の速度（0.5〜2.0倍）と全画面．OS と Java1 の DO Week で同じもの（2026-12-30，小板）
+   色を hsl の変数で書くのは，配色のメニューに変えさせず，どの配色でも暗い地のままにするため */
+.player{--p0:hsl(229 81% 13%);--p1:hsl(227 58% 25%);--p2:hsl(227 53% 39%);--p3:hsl(228 52% 13%);--pl:hsl(225 57% 68%);--py:hsl(47 100% 65%);--pw:hsl(0 0% 100%);position:relative;margin:16px 0 0;background:var(--p0);border-radius:10px;overflow:hidden}.player .vbox{margin:0;border-radius:0;background:var(--p0)!important}.player video::-webkit-media-controls-fullscreen-button{display:none}
+.vbar{display:flex;align-items:center;justify-content:flex-end;gap:10px;padding:7px 10px}
+.player .vb{min-height:40px;padding:0 16px;border:1px solid var(--pl)!important;border-radius:20px;background:var(--p1)!important;color:var(--pw)!important;font:inherit;font-weight:700;font-size:15px;cursor:pointer;white-space:nowrap}
+.player .vb:hover,.player .vb[aria-expanded=true]{background:var(--p2)!important}.player button:focus-visible,.player input:focus-visible{outline:3px solid var(--py);outline-offset:2px}
+.spm{position:absolute;right:10px;bottom:60px;z-index:3;width:min(350px,calc(100% - 20px));padding:12px 16px 16px;border:1px solid var(--pl);border-radius:14px;background:var(--p3);color:var(--pw);box-shadow:0 8px 24px rgba(0,0,0,.45)}.spm[hidden]{display:none}
+.spm .h{display:flex;justify-content:space-between;align-items:baseline;font-weight:700;font-size:15px}.spm .h output{font-size:24px;font-weight:800;color:var(--py);font-variant-numeric:tabular-nums}
+.spm .s{display:flex;align-items:center;gap:10px;margin:8px 0 12px}.spm .s input{flex:1;min-width:0;height:28px;margin:0;accent-color:var(--py);cursor:pointer}
+.spm button{border:1px solid var(--pl)!important;background:var(--p1)!important;color:var(--pw)!important;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.spm .s button{width:36px;height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
+.spm .p{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.spm .p button{min-height:38px;padding:0;border-radius:9px;font-size:14px}.spm button:hover{background:var(--p2)!important}.spm .p button[aria-pressed=true]{background:var(--py)!important;border-color:var(--py)!important;color:var(--p3)!important}
+.spt{position:absolute;left:50%;top:16%;transform:translateX(-50%);padding:8px 20px;border-radius:10px;background:var(--p3);border:1px solid var(--pl);color:var(--pw);font-weight:800;font-size:24px;opacity:0;transition:opacity .25s;pointer-events:none}.spt.on{opacity:1;transition:none}
+.player:fullscreen{display:flex;flex-direction:column;margin:0;border-radius:0}.player:fullscreen .vbox{flex:1;min-height:0;aspect-ratio:auto}
+.player:-webkit-full-screen{display:flex;flex-direction:column;width:100%;height:100%;margin:0;border-radius:0}.player:-webkit-full-screen .vbox{flex:1;min-height:0;aspect-ratio:auto}
 .nav2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
 details.fold{margin-top:18px;border:1px solid var(--line);border-radius:10px;padding:0 16px;background:#f8fafc}details.fold summary{cursor:pointer;padding:11px 0;font-weight:700}details.fold[open]{padding-bottom:14px}
 .subs{max-height:320px;overflow:auto;margin:0;padding:0;list-style:none;font-size:15px}.subs li{display:grid;grid-template-columns:54px 62px 1fr;gap:8px;padding:3px 0}.subs button{border:0;background:none;color:#0E4A82;text-decoration:underline;cursor:pointer;padding:0;text-align:left;font-variant-numeric:tabular-nums}.subs span{font-weight:700;font-size:13px;color:#334155}
@@ -473,6 +487,47 @@ function go(i, quiet) {
 function nextName() { var s = STEPS[S.step + 1]; return s ? (s[0] === 'r' ? 'レポート' : label(s)[0]) : 'まとめ'; }
 function mmss(s) { s = Math.max(0, Math.round(s)); return Math.floor(s / 60) + ':' + ('0' + s % 60).slice(-2); }
 
+/* ---- 動画の速度と全画面．OS と Java1 の DO Week で同じもの（2026-12-30，小板）
+   速度は 0.5〜2.0倍．YouTube のように，メニューか，Shift を押しながら > と < で変える．次の動画にも，開き直しても引き継ぐ ---- */
+var RATES = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
+function rateText(r) { return r.toFixed(2).replace(/0$/, ''); }
+var SPEED = '<div class="vbar"><button type="button" class="vb" id="spb" aria-expanded="false" aria-controls="spm"></button><button type="button" class="vb" id="fsb" hidden>全画面</button></div>'
+  + '<div class="spm" id="spm" role="group" aria-label="再生速度" hidden><div class="h"><span>再生速度</span><output id="spo"></output></div>'
+  + '<div class="s"><button type="button" id="sp0" aria-label="0.05倍 遅くする">−</button><input type="range" id="spr" min="0.5" max="2" step="0.05" aria-label="再生速度"><button type="button" id="sp1" aria-label="0.05倍 速くする">＋</button></div>'
+  + '<div class="p">' + RATES.map(function (r) { return '<button type="button" data-r="' + r + '">' + (r === 1 ? '標準' : rateText(r)) + '</button>'; }).join('') + '</div></div>';
+function speed(v) {
+  var p = $('player'), m = $('spm'), b = $('spb'), f = $('fsb'), t = $('spt'), k = 0;
+  function paint() {
+    var r = S.rate; b.textContent = '速度：' + (r === 1 ? '標準' : rateText(r) + '倍'); $('spo').textContent = rateText(r) + '倍'; $('spr').value = r; $('spr').setAttribute('aria-valuetext', rateText(r) + '倍');
+    m.querySelectorAll('.p button').forEach(function (x) { x.setAttribute('aria-pressed', String(+x.dataset.r === r)); });
+  }
+  function set(r, show) {
+    S.rate = Math.min(2, Math.max(0.5, Math.round(r * 20) / 20)); v.defaultPlaybackRate = v.playbackRate = S.rate; save(); paint();
+    if (show) { t.textContent = rateText(S.rate) + '倍'; t.classList.add('on'); clearTimeout(k); k = setTimeout(function () { t.classList.remove('on'); }, 700); }
+  }
+  function open(on, back) { m.hidden = !on; b.setAttribute('aria-expanded', String(on)); if (on) (m.querySelector('[aria-pressed=true]') || $('spr')).focus({ preventScroll: true }); else if (back) b.focus({ preventScroll: true }); }
+  function next(d) { var a = d > 0 ? RATES.filter(function (x) { return x > S.rate + 0.001; }) : RATES.filter(function (x) { return x < S.rate - 0.001; }).reverse(); set(a.length ? a[0] : S.rate, true); }
+  function key(e) {
+    if (e.key === 'Escape' && !m.hidden) { open(false, true); return; }
+    if (!e.shiftKey || e.ctrlKey || e.metaKey || e.altKey || /^(TEXTAREA|SELECT)$/.test(e.target.tagName) || e.target.tagName === 'INPUT' && e.target.type !== 'range') return;
+    var d = e.key === '>' || e.code === 'Period' ? 1 : e.key === '<' || e.code === 'Comma' ? -1 : 0; if (d) { e.preventDefault(); next(d); }
+  }
+  function out(e) { if (!m.hidden && !m.contains(e.target) && !b.contains(e.target)) open(false); }
+  function full() { return document.fullscreenElement || document.webkitFullscreenElement; }
+  function fs() { f.textContent = full() === p ? '全画面をやめる' : '全画面'; }
+  b.onclick = function () { open(m.hidden, true); };
+  m.querySelector('.p').onclick = function (e) { var x = e.target.closest('button'); if (x) { set(+x.dataset.r, true); open(false, true); } };
+  $('sp0').onclick = function () { set(S.rate - 0.05); }; $('sp1').onclick = function () { set(S.rate + 0.05); }; $('spr').oninput = function () { set(+this.value); };
+  v.addEventListener('ratechange', function () { if (v.getAttribute('src') && Math.abs(v.playbackRate - S.rate) > 0.001) set(v.playbackRate); });   // ブラウザの標準のメニューで変えたとき
+  if (p.requestFullscreen || p.webkitRequestFullscreen) {   // 全画面でも速度のメニューを出せるように，動画と操作の列をまとめて広げる
+    f.hidden = false; v.setAttribute('controlsList', 'nofullscreen noplaybackrate');
+    f.onclick = function () { if (full()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { var r = (p.requestFullscreen || p.webkitRequestFullscreen).call(p); if (r && r.catch) r.catch(function () {}); } };
+  }
+  document.addEventListener('keydown', key); document.addEventListener('pointerdown', out); document.addEventListener('fullscreenchange', fs); document.addEventListener('webkitfullscreenchange', fs);
+  set(S.rate || 1);
+  return function () { clearTimeout(k); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', out); document.removeEventListener('fullscreenchange', fs); document.removeEventListener('webkitfullscreenchange', fs); };
+}
+
 /* ---- 動画 ---- */
 function plan(n) {   // 動画ができるまでの見本：動画の場所に，中身の案（原案.md の表）を出す
   $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">約' + V[n][1] + '分</span></div><div class="topic">この動画は，これから作ります．ここには，中身の案を出しています．</div><table class="res"><tr><th style="width:7.5em">時間</th><th>内容</th></tr>' + PLAN[n].map(function (r) { return '<tr><td style="white-space:nowrap">' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table><div class="nav2"><span></span><button type="button" class="btn" id="n2">' + nextName() + 'へ進む</button></div>';
@@ -482,18 +537,18 @@ function plan(n) {   // 動画ができるまでの見本：動画の場所に�
 function video(n) {
   if (PLAN) return plan(n);
   var d = S.v[n] || (S.v[n] = { b: [], p: 0, sent: 0 }), nm = nextName(), seen = {}; d.b.forEach(function (x) { seen[x] = 1; });
-  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div></div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下のメニューで変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
-  var v = $('vd'), last = 0;
+  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="player" id="player"><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div><div class="spt" id="spt" role="status"></div></div>' + SPEED + '</div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下の「速度」で，0.5〜2.0倍に変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
+  var v = $('vd'), last = 0, off = speed(v);
   v.addEventListener('loadedmetadata', function () { if (d.p > 5 && d.p < v.duration - 5) v.currentTime = d.p; });
   v.addEventListener('timeupdate', function () { if (v.seeking || !v.duration) return; var k = Math.min(99, Math.floor(v.currentTime / v.duration * 100)); if (!v.paused && !seen[k]) { seen[k] = 1; d.b.push(k); } d.p = v.currentTime; if (Date.now() - last > 4000) { last = Date.now(); save(); } });
   v.addEventListener('play', function () { $('ov').hidden = true; });
-  v.addEventListener('ended', function () { d.end = 1; d.p = 0; if (!seen[99]) { seen[99] = 1; d.b.push(99); } save(); map(); if (document.fullscreenElement) document.exitFullscreen(); else if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); $('ov').hidden = false; $('n2').className = 'btn go'; $('n1').focus({ preventScroll: true }); up(); });
+  v.addEventListener('ended', function () { d.end = 1; d.p = 0; if (!seen[99]) { seen[99] = 1; d.b.push(99); } save(); map(); if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); else if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); $('ov').hidden = false; $('n2').className = 'btn go'; $('n1').focus({ preventScroll: true }); up(); });
   v.addEventListener('error', function () { $('ve').textContent = '動画を読みこめませんでした．ページを開き直してください．'; });
   $('n1').onclick = $('n2').onclick = function () { go(S.step + 1); }; $('re').onclick = function () { v.currentTime = 0; v.play(); };
   $('stage').querySelector('.subs').onclick = function (e) { var b = e.target.closest('button'); if (b) { v.currentTime = +b.dataset.t; v.play(); v.scrollIntoView({ block: 'center' }); } };
   if (d.end) $('n2').className = 'btn';
   function up() { var p = d.b.length; if (p < d.sent + 5 && !(p >= 99 && d.sent < 99)) return; d.sent = p; save(); send({ act: 'watch', v: n, pct: Math.min(100, p >= 98 ? 100 : p) }); }
-  return { leave: function () { v.pause(); up(); v.removeAttribute('src'); v.load(); } };
+  return { leave: function () { off(); v.pause(); up(); v.removeAttribute('src'); v.load(); } };
 }
 addEventListener('pagehide', function () { save(); var s = STEPS[S.step]; if (!S.sid || !s || s[0] !== 'v' || !LIVE_URL || window.DEMO_SEND) return; var d = S.v[s[1]], p = d && d.b.length; if (p && p >= d.sent + 5) { d.sent = p; save(); try { navigator.sendBeacon(LIVE_URL, JSON.stringify({ act: 'watch', v: s[1], pct: Math.min(100, p), sid: S.sid, name: S.name })); } catch (e) {} } });
 
