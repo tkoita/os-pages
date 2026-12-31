@@ -54,6 +54,7 @@ input:disabled,textarea:disabled,select:disabled{background:#eef2f7;color:#47556
 .spm button{border:1px solid var(--pl)!important;background:var(--p1)!important;color:var(--pw)!important;font:inherit;font-weight:700;font-size:15px;cursor:pointer}.spm .s button{width:36px;height:36px;padding:0;border-radius:50%;font-size:20px;line-height:1}
 .spm .p{display:grid;grid-template-columns:repeat(7,1fr);gap:5px}.spm .p button{min-height:38px;padding:0;border-radius:9px;font-size:14px}.spm button:hover{background:var(--p2)!important}.spm .p button[aria-pressed=true]{background:var(--py)!important;border-color:var(--py)!important;color:var(--p3)!important}
 .spt{position:absolute;left:50%;top:16%;transform:translateX(-50%);padding:8px 20px;border-radius:10px;background:var(--p3);border:1px solid var(--pl);color:var(--pw);font-weight:800;font-size:24px;opacity:0;transition:opacity .25s;pointer-events:none}.spt.on{opacity:1;transition:none}
+.snd{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);padding:16px 30px;border:3px solid #fff;border-radius:999px;background:#FFE04A;color:#1B1C3A;font-family:inherit;font-weight:800;font-size:24px;line-height:1.4;cursor:pointer;box-shadow:0 6px 30px rgba(0,0,0,.5);white-space:nowrap}.snd[hidden]{display:none}.snd small{display:block;font-size:14px;font-weight:700}.snd:focus-visible{outline:4px solid #1F6FD6;outline-offset:3px}@media(max-width:560px){.snd{font-size:18px;padding:10px 20px}.snd small{font-size:12px}}
 .player:fullscreen{display:flex;flex-direction:column;margin:0;border-radius:0}.player:fullscreen .vbox{flex:1;min-height:0;aspect-ratio:auto}
 .player:-webkit-full-screen{display:flex;flex-direction:column;width:100%;height:100%;margin:0;border-radius:0}.player:-webkit-full-screen .vbox{flex:1;min-height:0;aspect-ratio:auto}
 .nav2{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:18px}
@@ -538,6 +539,26 @@ function speed(v) {
   return function () { clearTimeout(k); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', out); document.removeEventListener('fullscreenchange', fs); document.removeEventListener('webkitfullscreenchange', fs); };
 }
 
+/* ---- 開いたら，動画が自動で始まる．OS と Java1 の DO Week で同じもの（2026-12-31，小板）
+   ページを開いただけのときは，音つきの自動再生をブラウザが止めることがある．そのときは，音なしで始めて「音を出す」を出す．
+   押すと，自動で始まった所に戻って，音つきで流す ---- */
+function autoplay(v) {
+  var b = $('snd'), from = 0, gone = false;
+  function begin() {
+    if (gone || phase() === 'end' || !v.paused) return; from = v.currentTime;
+    var r = v.play(); if (!r || !r.catch) return;
+    r.catch(function (e) {
+      if (gone || !e || e.name !== 'NotAllowedError' || !v.paused) return;
+      v.muted = true; b.hidden = false; var q = v.play(); if (q && q.catch) q.catch(function () { if (!gone && v.paused) { v.muted = false; b.hidden = true; } });
+    });
+  }
+  b.onclick = function () { b.hidden = true; v.muted = false; v.currentTime = from; var r = v.play(); if (r && r.catch) r.catch(function () {}); };
+  v.addEventListener('volumechange', function () { if (!v.muted) b.hidden = true; });
+  v.addEventListener('ended', function () { b.hidden = true; });
+  if (v.readyState) begin(); else v.addEventListener('loadedmetadata', begin, { once: true });   // 続きの場所に合わせてから始める
+  return function () { gone = true; };
+}
+
 /* ---- 動画 ---- */
 function plan(n) {   // 動画ができるまでの見本：動画の場所に，中身の案（原案.md の表）を出す
   $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">約' + V[n][1] + '分</span></div><div class="topic">この動画は，これから作ります．ここには，中身の案を出しています．</div><table class="res"><tr><th style="width:7.5em">時間</th><th>内容</th></tr>' + PLAN[n].map(function (r) { return '<tr><td style="white-space:nowrap">' + r[0] + '</td><td>' + r[1] + '</td></tr>'; }).join('') + '</table><div class="nav2"><span></span><button type="button" class="btn" id="n2">' + nextName() + 'へ進む</button></div>';
@@ -547,9 +568,10 @@ function plan(n) {   // 動画ができるまでの見本：動画の場所に�
 function video(n) {
   if (PLAN) return plan(n);
   var d = S.v[n] || (S.v[n] = { b: [], p: 0, sent: 0 }), nm = nextName(), seen = {}; d.b.forEach(function (x) { seen[x] = 1; });
-  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="player" id="player"><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div><div class="spt" id="spt" role="status"></div></div>' + SPEED + '</div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">動画の画面をクリックすると，一時停止と再生が切り替わります．聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下の「速度」で，0.5〜2.0倍に変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
-  var v = $('vd'), last = 0, off = speed(v);
+  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="player" id="player"><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div><button type="button" class="snd" id="snd" hidden>音を出す<small>始まった所から，音つきで見る</small></button><div class="spt" id="spt" role="status"></div></div>' + SPEED + '</div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">動画の画面をクリックすると，一時停止と再生が切り替わります．聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下の「速度」で，0.5〜2.0倍に変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
+  var v = $('vd'), last = 0, off = speed(v), auto;
   v.addEventListener('loadedmetadata', function () { if (d.p > 5 && d.p < v.duration - 5) v.currentTime = d.p; });
+  auto = autoplay(v);
   v.addEventListener('timeupdate', function () { if (v.seeking || !v.duration) return; var k = Math.min(99, Math.floor(v.currentTime / v.duration * 100)); if (!v.paused && !seen[k]) { seen[k] = 1; d.b.push(k); } d.p = v.currentTime; if (Date.now() - last > 4000) { last = Date.now(); save(); } });
   v.addEventListener('play', function () { $('ov').hidden = true; });
   v.addEventListener('ended', function () { d.end = 1; d.p = 0; if (!seen[99]) { seen[99] = 1; d.b.push(99); } save(); map(); if (document.fullscreenElement) document.exitFullscreen(); else if (document.webkitFullscreenElement) document.webkitExitFullscreen(); else if (v.webkitDisplayingFullscreen) v.webkitExitFullscreen(); $('ov').hidden = false; $('n2').className = 'btn go'; $('n1').focus({ preventScroll: true }); up(); });
@@ -558,7 +580,7 @@ function video(n) {
   $('stage').querySelector('.subs').onclick = function (e) { var b = e.target.closest('button'); if (b) { v.currentTime = +b.dataset.t; v.play(); v.scrollIntoView({ block: 'center' }); } };
   if (d.end) $('n2').className = 'btn';
   function up() { var p = d.b.length; if (p < d.sent + 5 && !(p >= 99 && d.sent < 99)) return; d.sent = p; save(); send({ act: 'watch', v: n, pct: Math.min(100, p >= 98 ? 100 : p) }); }
-  return { leave: function () { off(); v.pause(); up(); v.removeAttribute('src'); v.load(); } };
+  return { leave: function () { off(); auto(); v.pause(); up(); v.removeAttribute('src'); v.load(); } };
 }
 addEventListener('pagehide', function () { save(); var s = STEPS[S.step]; if (!S.sid || !s || s[0] !== 'v' || !LIVE_URL || window.DEMO_SEND) return; var d = S.v[s[1]], p = d && d.b.length; if (p && p >= d.sent + 5) { d.sent = p; save(); try { navigator.sendBeacon(LIVE_URL, JSON.stringify({ act: 'watch', v: s[1], pct: Math.min(100, p), sid: S.sid, name: S.name })); } catch (e) {} } });
 
