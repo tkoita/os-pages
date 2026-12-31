@@ -524,6 +524,15 @@ function speed(v) {
     f.hidden = false; v.setAttribute('controlsList', 'nofullscreen noplaybackrate');
     f.onclick = function () { if (full()) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { var r = (p.requestFullscreen || p.webkitRequestFullscreen).call(p); if (r && r.catch) r.catch(function () {}); } };
   }
+  /* 動画の画面をクリックしたら，再生中は一時停止，停止中は再生（2026-12-31，小板）．
+     下の操作の列（60px）と，指でのタッチは，ブラウザの標準の動きのまま．標準の動きでもう切り替わっていたら，二重に切り替えない */
+  var dn = null;
+  v.addEventListener('pointerdown', function (e) { dn = e.button || e.pointerType === 'touch' ? null : { p: v.paused, u: v.muted, m: !m.hidden }; });
+  v.addEventListener('click', function (e) {
+    var d = dn; dn = null; if (!d || v.getBoundingClientRect().bottom - e.clientY < 60) return;
+    e.preventDefault(); if (d.m || v.paused !== d.p || v.muted !== d.u) return;   // 速度のメニューが開いていたら，閉じるだけ
+    if (v.paused) { var r = v.play(); if (r && r.catch) r.catch(function () {}); } else v.pause();
+  });
   document.addEventListener('keydown', key); document.addEventListener('pointerdown', out); document.addEventListener('fullscreenchange', fs); document.addEventListener('webkitfullscreenchange', fs);
   set(S.rate || 1);
   return function () { clearTimeout(k); document.removeEventListener('keydown', key); document.removeEventListener('pointerdown', out); document.removeEventListener('fullscreenchange', fs); document.removeEventListener('webkitfullscreenchange', fs); };
@@ -538,7 +547,7 @@ function plan(n) {   // 動画ができるまでの見本：動画の場所に�
 function video(n) {
   if (PLAN) return plan(n);
   var d = S.v[n] || (S.v[n] = { b: [], p: 0, sent: 0 }), nm = nextName(), seen = {}; d.b.forEach(function (x) { seen[x] = 1; });
-  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="player" id="player"><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div><div class="spt" id="spt" role="status"></div></div>' + SPEED + '</div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下の「速度」で，0.5〜2.0倍に変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
+  $('stage').innerHTML = '<div class="qhead"><h2>動画' + n + '　' + V[n][0] + '</h2><span class="soft small">' + mmss(LEN[n]) + '</span></div><div class="player" id="player"><div class="vbox"><video id="vd" controls playsinline preload="metadata" poster="' + MOVIE + 'p' + n + '.jpg" src="' + MOVIE + FILE[n] + '"></video><div class="over" id="ov" hidden><b>' + (STEPS[S.step + 1][0] === 'v' ? '次の動画へ' : '動画は，ここまで．' + nm + 'へ') + '</b><button type="button" class="btn" id="n1">' + nm + 'へ進む</button><button type="button" class="btn sub sm" id="re">もう一度見る</button></div><div class="spt" id="spt" role="status"></div></div>' + SPEED + '</div><p class="err" id="ve" role="alert"></p><div class="nav2"><span class="soft small">動画の画面をクリックすると，一時停止と再生が切り替わります．聞き取りにくいときは，下の「字幕の全文」を開いてください．速さは，動画の右下の「速度」で，0.5〜2.0倍に変えられます．</span><button type="button" class="btn sub" id="n2">' + nm + 'へ進む</button></div><details class="fold"><summary>字幕の全文（時刻を押すと，そこから見られます）</summary><ul class="subs">' + SUB[n].map(function (x) { return '<li><button type="button" data-t="' + x[0] + '">' + mmss(x[0]) + '</button><span>' + (x[1] === 'A' ? 'アオイ' : 'ヒナタ') + '</span><div>' + esc(x[2]) + '</div></li>'; }).join('') + '</ul></details>';
   var v = $('vd'), last = 0, off = speed(v);
   v.addEventListener('loadedmetadata', function () { if (d.p > 5 && d.p < v.duration - 5) v.currentTime = d.p; });
   v.addEventListener('timeupdate', function () { if (v.seeking || !v.duration) return; var k = Math.min(99, Math.floor(v.currentTime / v.duration * 100)); if (!v.paused && !seen[k]) { seen[k] = 1; d.b.push(k); } d.p = v.currentTime; if (Date.now() - last > 4000) { last = Date.now(); save(); } });
